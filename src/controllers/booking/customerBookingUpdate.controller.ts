@@ -154,6 +154,16 @@ export const updateCustomerBooking = async (req: Request, res: Response): Promis
       set.eventTypeId = String(eventType._id);
       set.eventType = eventType.name;
     }
+    if (body.numberOfGuests !== undefined) {
+      // Guests now come as a typed number; like the old guest range, it sets the price.
+      if (String(booking.paymentStatus) === "Paid") throw new BadRequest("The number of guests can't change after payment. Message us to change it.");
+      const guests = Number(body.numberOfGuests);
+      if (!Number.isInteger(guests) || guests < 1 || guests > 10000) throw new BadRequest("Enter a number of guests between 1 and 10,000.");
+      set.numberOfGuests = guests;
+      // A range chosen before guests were typed no longer applies.
+      unset.guestRange = "";
+    }
+    // Older app versions still send a guest range.
     if (body.guestRangeId !== undefined) {
       // The guest range sets the price, so it's fixed once the booking is paid.
       if (String(booking.paymentStatus) === "Paid") throw new BadRequest("The number of guests can't change after payment. Message us to change it.");
